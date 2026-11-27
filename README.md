@@ -9,13 +9,15 @@ A Claude Code plugin: a cute side pane that shows what is waiting for **your** d
 At the prompt of a terminal session:
 
 ```
-/plugin install decisions-pane --marketplace brq1992/decisions-pane
+/plugin marketplace add brq1992/decisions-pane
+/plugin install decisions-pane@decisions-pane
 ```
 
 From a shell:
 
 ```bash
-claude plugin install decisions-pane --marketplace brq1992/decisions-pane
+claude plugin marketplace add brq1992/decisions-pane
+claude plugin install decisions-pane@decisions-pane
 ```
 
 In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `brq1992/decisions-pane`, then Add plugin.
