@@ -48,10 +48,15 @@ The plugin looks, relative to the session's working directory, for the `file` op
   ],
   "todo": [{ "id": "A", "title": "Try the build", "detail": "", "path": "C:\builds\game.exe", "waiting": false }],
   "inProgress": [{ "who": "Ann", "what": "Fixing the waiter pose" }],
-  "decided": [{ "date": "2026-11-09", "text": "Labels stay in English" }]
+  "decided": [
+    { "date": "2026-11-09", "text": "Labels stay in English", "by": "user" },
+    { "date": "2026-11-09", "text": "Merge the fix first", "by": "Musk", "why": "tests passed" }
+  ]
 }
 ```
 
 A button sends `【待你决定 <id>｜<title>】<option label>` as your message. The same answer is sent only once per decision; the card shows it as delivered until the assistant moves the decision to `decided`.
 
 Tell your assistant to add every question it needs you to answer to `decide`, and to move it to `decided` once you answer.
+
+Each `decided` entry carries `by`: `"user"` for what you decided, or the name of the AI that chose on its own (with an optional `why`). The pane shows them in separate groups, 「你定的」 and 「AI 定的」; entries without `by` go under 「没写谁定的」.

@@ -1,6 +1,6 @@
 {
   "name": "decisions-pane",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "待你决定：常驻面板，读 decisions.json，卡片 + 按钮把选择发回对话",
   "userConfig": {
     "file": {

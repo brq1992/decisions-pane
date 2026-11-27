@@ -10,7 +10,8 @@ export type Decision = {
 }
 export type Todo = { id: string; title: string; detail?: string; path?: string; doc?: string; waiting?: boolean }
 export type Progress = { who: string; what: string }
-export type Decided = { date: string; text: string }
+/** by: "user" when the person decided it; otherwise the name of the AI that chose. why: the AI's reason, shown under its choice. */
+export type Decided = { date: string; text: string; by?: string; why?: string }
 export type Board = {
   updated: string
   /** The pane's headline. */

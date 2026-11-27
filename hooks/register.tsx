@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Board, Decision, Todo } from '../types'
+import type { Board, Decided, Decision, Todo } from '../types'
 
 const PANE = 'decisions'
 const TITLE = '待你决定'
@@ -17,7 +17,7 @@ const MOODS = ['🥺', '🙏', '👀', '🫡']
 let current: Board | null = null
 let failure: string | null = null
 let sentFor: Record<string, string> = {}
-let showDone = false
+let showDone: Record<string, boolean> = {}
 
 function parse(text: string): Board {
   const raw = JSON.parse(text)
@@ -101,8 +101,8 @@ async function answer($: EngineInterface, d: Decision, text: string) {
   await $.prompt.submit({ text: `【待你决定 ${d.id}｜${d.title}】${body}`, asUser: true })
 }
 
-function toggleDone($: EngineInterface) {
-  showDone = !showDone
+function toggleDone($: EngineInterface, group: string) {
+  showDone = { ...showDone, [group]: !showDone[group] }
   $.ui.invalidate('ui.render')
 }
 
@@ -206,6 +206,27 @@ export const register: Register = (on, options) => {
     if (!b) return <Text dimColor>🐾 读取中…</Text>
 
     const n = b.decide.length
+    const mine = b.decided.filter(x => x.by === 'user')
+    const ai = b.decided.filter(x => typeof x.by === 'string' && x.by !== '' && x.by !== 'user')
+    const unknown = b.decided.filter(x => !x.by)
+    const doneGroup = (group: string, label: string, color: string, list: Decided[], line: (x: Decided) => string) =>
+      list.length === 0 ? null : (
+        <Box key={`g-${group}`} flexDirection="column">
+          <Box marginTop={1} gap={1}>
+            <Text bold color={color}>
+              {label} × {list.length}
+            </Text>
+            <Button key={`toggle-${group}`} label={done[group] ? '🙈 收起' : '👀 展开'} onPress={() => void toggleDone($, group)} />
+          </Box>
+          {done[group] &&
+            list.map((x, i) => (
+              <Text key={`x-${group}-${i}`} dimColor>
+                {'   '}
+                {line(x)}
+              </Text>
+            ))}
+        </Box>
+      )
     return (
       <Box flexDirection="column">
         <Box borderStyle="round" borderColor="claude" paddingX={1} flexDirection="column">
@@ -224,20 +245,9 @@ export const register: Register = (on, options) => {
             {b.avatars[p.who] ?? '🙂'} <Text bold>{p.who}</Text>：{p.what}
           </Text>
         ))}
-        {b.decided.length > 0 && (
-          <Box marginTop={1} gap={1}>
-            <Text bold color="success">
-              ✅ 最近已定 × {b.decided.length}
-            </Text>
-            <Button key="toggle-done" label={done ? '🙈 收起' : '👀 展开'} onPress={() => void toggleDone($)} />
-          </Box>
-        )}
-        {done &&
-          b.decided.map((x, i) => (
-            <Text key={`x-${i}`} dimColor>
-              {'   '}🌟 {x.date} {x.text}
-            </Text>
-          ))}
+        {doneGroup('mine', '✅ 你定的', 'success', mine, x => `🌟 ${x.date} ${x.text}`)}
+        {doneGroup('ai', '🤖 AI 定的', 'suggestion', ai, x => `${b.avatars[x.by!] ?? '🤖'} ${x.date} ${x.by}：${x.text}${x.why ? `（理由：${x.why}）` : ''}`)}
+        {doneGroup('unknown', '❔ 没写谁定的', 'inactive', unknown, x => `· ${x.date} ${x.text}`)}
       </Box>
     )
   })

@@ -16,7 +16,10 @@ const BOARD = JSON.stringify({
   ],
   todo: [{ id: 'A', title: '演示', path: 'D:/x.exe' }],
   inProgress: [{ who: 'Ann', what: '小修' }],
-  decided: [{ date: '2026-11-09', text: '英文' }],
+  decided: [
+    { date: '2026-11-09', text: '英文', by: 'user' },
+    { date: '2026-11-09', text: '先合入', by: 'Musk', why: '验收过了' },
+  ],
 })
 
 const PANE = {
@@ -54,6 +57,8 @@ test('cards draw and a press sends the answer', async ($, on) => {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /拆不拆/ }))?.text).toContain('拆不拆')
     expect((await ui.find({ type: 'Text', text: /Ann/ })) !== undefined).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /你定的 × 1/ })) !== undefined).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /AI 定的 × 1/ })) !== undefined).toBe(true)
     await ui.unmount()
   }
 
