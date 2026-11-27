@@ -24,6 +24,16 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 
 Open the pane with `/decisions`.
 
+## Which projects, and who
+
+The board belongs to a project, and each person turns it on for themselves:
+
+- **A project opts in** by having a board file (`.claude/decisions.json`) committed. `/decisions init` writes an empty one. A project without one gets nothing: the pane says the board is not on there, and the assistant is told nothing.
+- **A person opts in** by installing the plugin. While it is enabled and the project has a board, the plugin adds the board's rules to the assistant's system prompt (`decisions-pane:rule`): put every question for you in `decide`, move answers to `decided` with `by`, record the AI's own choices with `why`, keep `todo` and `inProgress` current, commit the file. Nobody needs to write these rules into CLAUDE.md or AGENTS.md, and teammates without the plugin are not affected.
+- **Switch it per project**: `/decisions off` turns the board off for the current project, for you on this computer only (the pane, the status line and the rules for the assistant); `/decisions on` turns it back on. To turn it off everywhere, disable the plugin.
+
+按项目、按人开关：项目里提交了 `.claude/decisions.json` 才算启用（`/decisions init` 建空板）；装了插件的人，AI 才会收到维护这块板的规矩，没装插件的同事不受影响；`/decisions off` / `on` 只开关你本机的当前项目。
+
 ## Data file
 
 The plugin looks, relative to the session's working directory, for the `file` option if set, then `.claude/decisions.json`, then `decisions.json`, and re-reads it every 3 seconds.

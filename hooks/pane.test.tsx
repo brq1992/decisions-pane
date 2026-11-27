@@ -1,4 +1,8 @@
 import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+type Engine = Parameters<TestBody>[0]
+type On = Parameters<TestBody>[1]
 
 const BOARD = JSON.stringify({
   updated: '2026-11-09',
@@ -43,9 +47,11 @@ test('cards draw and a press sends the answer', async ($, on) => {
   on('fs.read', () => ({ value: BOARD }))
   on('ui.status', () => ({ value: undefined }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('clock.every', () => ({ value: {} }))
+  on('clock.every', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.root', () => ({ value: '/proj' }))
+  on('store.get', () => ({ value: undefined }))
   on('prompt.submit', (_, e) => {
     submitted.push(e.text)
     return { text: e.text }
@@ -72,4 +78,72 @@ test('cards draw and a press sends the answer', async ($, on) => {
   const again = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await again.find({ type: 'Text', text: /已送达/ }))?.text).toContain('拆成两段')
   await again.unmount()
+})
+
+/** Stubs the engine for a session whose board file holds `board` (null: no file), with a store kept in `store`. */
+function engine(on: On, board: string | null, store: Record<string, unknown>, written: string[]) {
+  on('command.register', () => ({ value: { command: 'decisions' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('fs.read', () => {
+    if (board === null) throw new Error('ENOENT')
+    return { value: board }
+  })
+  on('fs.write', (_, e) => {
+    written.push(e.path)
+    board = e.text
+    return { value: undefined }
+  })
+  on('ui.status', () => ({ value: undefined }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('clock.every', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.root', () => ({ value: '/proj' }))
+  on('store.get', (_, e) => ({ value: store[e.key] }))
+  on('store.set', (_, e) => ((store[e.key] = e.value), { value: undefined }))
+  on('store.delete', (_, e) => (delete store[e.key], { value: undefined }))
+  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'base', scope: 'shared' as const }] }))
+}
+
+/** Runs /decisions with `args` as the person typing it would. */
+const run = ($: Engine, args: string) =>
+  $.command.run({ command: 'decisions', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+
+const ruleIn = async ($: Engine) =>
+  (await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['desktop'], tools: [], outputStyle: null, traits: [] })).sections.some(x => x.id === 'decisions-pane:rule')
+
+test('the rule reaches the model only while the project has a board and it is on', async ($, on) => {
+  const store: Record<string, unknown> = {}
+  engine(on, BOARD, store, [])
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await ruleIn($)).toBe(true)
+
+  await run($, 'off')
+  expect(store['off:/proj']).toBe(true)
+  expect(await ruleIn($)).toBe(false)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /关着/ })) !== undefined).toBe(true)
+  await ui.unmount()
+
+  await run($, 'on')
+  expect(store['off:/proj']).toBe(undefined)
+  expect(await ruleIn($)).toBe(true)
+})
+
+test('a project without a board gets no rule, says how to start one, and init starts it', async ($, on) => {
+  const written: string[] = []
+  engine(on, null, {}, written)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await ruleIn($)).toBe(false)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /未启用/ })) !== undefined).toBe(true)
+    await ui.unmount()
+  }
+
+  await run($, 'init')
+  expect(written.length).toBe(1)
+  // The engine hands the hook the path resolved against the session's directory.
+  expect((written[0] ?? '').split('\\').join('/').endsWith('/.claude/decisions.json')).toBe(true)
+  expect(await ruleIn($)).toBe(true)
 })
